@@ -364,6 +364,8 @@ function cmdRebase(args,line){
   const cut=cutTok&&resolveRef(cutTok);
   if(!base||!cut){sayErr(`fatal: invalid upstream '${baseTok??''}'`);return;}
   const ours=headTarget();
+  // real git: nothing to do when HEAD is already based on the upstream tip
+  if(!inter&&args[0]!=='--onto'&&isAncestor(base,ours)){say('Current branch '+repo.head.on+' is up to date.');return;}
   const skip=reachableFrom([cut]);
   const range=[...reachableFrom([ours])].filter(id=>!skip.has(id)).sort((a,b)=>meta[a].depth-meta[b].depth);
   if(range.some(id=>parentsOf(id).length>1)){sayErr('sandbox: rebasing merge commits is not supported (real git: --rebase-merges)');return;}
@@ -386,7 +388,8 @@ function cmdRebase(args,line){
     const id=newCommit({msg:V.commits[first].msg,parents:[base],fam:'rose',code:'S′'});
     repo.branches[repo.head.on]=id;
     say(`Successfully rebased and updated refs/heads/${repo.head.on}.`);
-    say(`# ${range.length} commits squashed into ${V.commits[id].sha}; the originals are strays now`);
+    const istrays=unreachableIds().filter(x=>range.includes(x));
+    say(`# ${range.length} commits squashed into ${V.commits[id].sha}; ${istrays.length===range.length?'the originals are strays now':istrays.length?istrays.length+' of the originals are strays now; the rest are still reachable from other refs':'the originals are still reachable from other refs'}`);
     const packets=range.map((src,i)=>({from:src,to:id,label:V.commits[src].msg.slice(0,18),win:[.15+i*.25,.95+i*.25]}));
     const dur=.95+(range.length-1)*.25;
     pushStep({t:'git rebase -i '+(baseTok||''),
@@ -403,7 +406,11 @@ function cmdRebase(args,line){
   });
   repo.branches[repo.head.on]=tip;
   const dur=1.05+(range.length-1)*.35;
-  say(`Successfully rebased and updated refs/heads/${repo.head.on}.\n# ${range.length===1?'1 commit replayed as a new copy; the original is a stray now':range.length+' commits replayed as new copies; the originals are strays now'}`);
+  const strays=unreachableIds().filter(id=>range.includes(id));
+  const strayNote=strays.length===0?'the originals are still reachable from other refs'
+    :strays.length===range.length?(range.length===1?'the original is a stray now':'the originals are strays now')
+    :`${strays.length} of the originals are strays now; the rest are still reachable from other refs`;
+  say(`Successfully rebased and updated refs/heads/${repo.head.on}.\n# ${range.length===1?'1 commit replayed as a new copy':range.length+' commits replayed as new copies'}; ${strayNote}`);
   pushStep({t:'git rebase '+(args[0]==='--onto'?'--onto '+baseTok:baseTok),
     lede:`${range.length} commit${range.length>1?'s':''} replayed onto ${V.commits[base].code} as new copies. The originals never moved.`,
     anim:{packets,appear,refWin:{[repo.head.on]:[dur+.4,dur+1],HEAD:[dur+.4,dur+1]}}});
