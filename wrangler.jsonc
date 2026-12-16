@@ -1,0 +1,12 @@
+{
+	"$schema": "https://unpkg.com/wrangler/config-schema.json",
+	"name": "gitblocks",
+	"account_id": "63000f3c2314e8f4f0e67012cbc05a13", // fielding@justfielding.com
+	"compatibility_date": "2026-12-01",
+	"assets": {
+		"directory": ".",
+		// Matches the old Vercel cleanUrls setup: /merge serves merge.html.
+		"html_handling": "drop-trailing-slash"
+	},
+	"workers_dev": true
+}
