@@ -8,5 +8,7 @@
 		// Matches the old Vercel cleanUrls setup: /merge serves merge.html.
 		"html_handling": "drop-trailing-slash"
 	},
+	"routes": [{ "pattern": "git.redstone.university", "custom_domain": true }],
+	// Kept on so the preview URL keeps working for checks.
 	"workers_dev": true
 }
